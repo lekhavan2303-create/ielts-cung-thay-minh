@@ -145,9 +145,10 @@
               <div>
                 <div class="badges">
                   ${idx === 0 ? '<span class="badge badge-new">✨ Đề mới nhất</span>' : ''}
+                  <span class="badge badge-new">Ngày ${t.day || (ALL_TESTS.length - idx)}</span>
+                  <span class="badge">📚 Nguồn: ${t.source || ('Cam ' + t.book + ', Test ' + t.test)}</span>
                   <span class="badge">📅 ${t.date}</span>
-                  <span class="badge">Cambridge ${t.book} • Test ${t.test}</span>
-                  ${chips.length ? '<span class="badge badge-ok">Đang làm / Đã có điểm</span>' : ''}
+                  ${chips.length ? '<span class="badge badge-ok">Đã có điểm</span>' : ''}
                 </div>
                 <h2 style="margin:8px 0 0; font-size:19px;">${t.title}</h2>
               </div>
