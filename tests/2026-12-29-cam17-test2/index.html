@@ -1136,7 +1136,8 @@ h3 {
           <button class="btn btn-primary btn-lg" onclick="VoicePlayer.play('audio/hub_intro.mp3', 'Thầy Minh giới thiệu đề Cam 17 Test 2 Full 4 Kỹ Năng', this)">▶ Nghe Thầy Minh dặn trước giờ thi</button>
           <button class="btn btn-soft" onclick="Hub_copyFullSummary()">📋 Copy báo cáo Full 4 Kỹ Năng gửi Thầy</button>
         </div>
-        </div>
+        
+      </div>
     </section>
 
     <!-- 4 Skill Rooms Grid -->
@@ -1343,7 +1344,9 @@ h3 {
       </div>
 
       <div class="flex-between">
-        </div>
+        
+        <div class="q-jump-bar" id="q-dot-bar"></div>
+      </div>
     </section>
 
     <!-- Result Banner (Hidden until submit) -->
@@ -1785,7 +1788,8 @@ h3 {
         <div class="flex-row">
           <button class="btn btn-primary btn-sm" id="btn-p-guide" onclick="R_playCurrentGuide(this)">▶ Thầy dặn Passage 1</button>
           <button class="btn btn-soft btn-sm" id="btn-p-review" onclick="R_playCurrentReview(this)">🎙️ Thầy chữa Passage 1</button>
-          </div>
+          
+        </div>
         <div class="q-jump-bar" id="r-dot-bar"></div>
       </div>
 
@@ -2070,6 +2074,25 @@ h3 {
         <button class="tab-btn" id="tab-t2" onclick="W_switchTask(2)">📝 Task 2: Smartphones (250+)</button>
       </div>
       <div class="flex-row">
+        
+        <button class="btn btn-primary btn-sm" onclick="W_copyAllEssays()">📋 Copy cả 2 bài gửi Thầy chấm</button>
+      </div>
+    </section>
+
+    <!-- ================= TASK 1 ================= -->
+    <section id="panel-t1" class="task-panel active stack">
+      <!-- Teacher Coaching -->
+      <div class="card stack">
+        <div class="flex-between">
+          <div>
+            <span class="badge badge-primary">WRITING TASK 1 • 20 phút • Tối thiểu 150 từ</span>
+            <h2 style="margin-top:6px;">The Police Budget in One Area of Britain (2017–2018)</h2>
+          </div>
+          <div class="flex-row">
+            <button class="btn btn-primary btn-sm" onclick="VoicePlayer.play('audio/w_t1_guide.mp3', 'Thầy Minh phân tích đề Task 1', this)">▶ 1. Thầy dẫn đề</button>
+            <button class="btn btn-soft btn-sm" onclick="VoicePlayer.play('audio/w_t1_struct.mp3', 'Thầy hướng dẫn dàn bài Task 1', this)">▶ 2. Dàn bài 4 đoạn</button>
+            <button class="btn btn-sm" onclick="VoicePlayer.play('audio/w_t1_sample.mp3', 'Ryan (Anh Quốc) đọc bài mẫu Band 8.5 Task 1', this)">🔊 3. Nghe bài mẫu</button>
+          </div>
         </div>
 
         <div class="prompt-box">
@@ -2290,7 +2313,34 @@ h3 {
         <button class="tab-btn" data-sp="p3" onclick="S_switchSp('p3')">Part 3: Discussion (6)</button>
         <button class="tab-btn" data-sp="col" onclick="S_switchSp('col')">✨ Collocations (10)</button>
       </div>
+      
+    </section>
+
+    <!-- ================= PART 1 ================= -->
+    <section id="sp-p1" class="sp-panel active stack">
+      <div class="card flex-between">
+        <div>
+          <span class="badge badge-primary">SPEAKING PART 1 • 4–5 phút • Topic: Reading</span>
+          <h2 style="margin-top:6px;">Trả lời tự nhiên 2–3 câu (Direct Answer + Reason/Example)</h2>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="VoicePlayer.play('audio/s_p1_guide.mp3', 'Thầy Minh hướng dẫn Part 1', this)">▶ Nghe Thầy dặn Part 1</button>
       </div>
+      <div id="p1-list" class="stack"></div>
+    </section>
+
+    <!-- ================= PART 2 ================= -->
+    <section id="sp-p2" class="sp-panel stack">
+      <div class="card stack">
+        <div class="flex-between">
+          <div>
+            <span class="badge badge-primary">SPEAKING PART 2 • Individual Long Turn (1' Prep + 2' Talk)</span>
+            <h2 style="margin-top:6px;">Cue Card — Describe a big city you would like to visit</h2>
+          </div>
+          <div class="flex-row">
+            <button class="btn btn-primary btn-sm" onclick="VoicePlayer.play('audio/s_p2_guide.mp3', 'Thầy Minh hướng dẫn Cue Card 1 phút', this)">▶ Thầy dặn dàn ý</button>
+            <button class="btn btn-soft btn-sm" onclick="VoicePlayer.play('audio/s_ex_p2.mp3', 'Giám khảo đọc đề Part 2', this)">🎙️ Giám khảo đọc đề</button>
+          </div>
+        </div>
 
         <!-- Dual Timers -->
         <div class="flex-between subcard">
