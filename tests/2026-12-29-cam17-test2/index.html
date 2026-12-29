@@ -2405,7 +2405,9 @@ h3 {
   <script id="bundled-common-js">
 /* ==========================================================================
    Cambridge IELTS 17 Test 2 — Shared Classroom Engine
-   100% Self-Contained Offline • Web Audio API (CSP/Sandbox/file:// Safe)
+   Dual-Mode Bulletproof Audio:
+   - Online (HTTPS / GitHub Pages): Instant streaming HTML5 Audio (0.1s start)
+   - Offline (Base64 embedded HTML): Synchronous-unlock Web Audio API
    ========================================================================== */
 
 const STORE_KEY = 'cam17_test2_full4_v1';
@@ -2515,14 +2517,20 @@ function fallbackCopy(text, okMsg) {
   document.body.removeChild(ta);
 }
 
-/* ---------- Unified Web Audio API Engine (Embedded Base64 + Offline Safe) ---------- */
+/* ---------- Unified Audio Engine (Dual Mode: Streaming HTML5 + Base64 Web Audio) ---------- */
 const AudioEngine = (() => {
   let ctx = null;
   const decoded = {};
 
+  function hasB64(src) {
+    return !!(window.__AUDIO_B64__ && window.__AUDIO_B64__[src]);
+  }
+
   function getCtx() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') {
+      try { ctx.resume(); } catch (e) {}
+    }
     return ctx;
   }
 
@@ -2537,8 +2545,11 @@ const AudioEngine = (() => {
   async function loadBuffer(src) {
     if (decoded[src]) return decoded[src];
     const c = getCtx();
+    if (c.state === 'suspended') {
+      try { await c.resume(); } catch (e) {}
+    }
     let arrBuf = null;
-    if (window.__AUDIO_B64__ && window.__AUDIO_B64__[src]) {
+    if (hasB64(src)) {
       arrBuf = b64ToBuf(window.__AUDIO_B64__[src]);
     } else {
       const resp = await fetch(src);
@@ -2557,12 +2568,12 @@ const AudioEngine = (() => {
     return m + ':' + String(s).padStart(2, '0');
   }
 
-  return { getCtx, loadBuffer, fmt };
+  return { hasB64, getCtx, loadBuffer, fmt };
 })();
 
 /* ---------- Single-Channel Voice Player (Thầy Minh / Examiner / Samples) ---------- */
 const VoicePlayer = (() => {
-  let active = null; // { src, source, buffer, startedAt, btnEl, title }
+  let active = null; // { mode: 'html5'|'webaudio', src, audioEl?, source?, buffer?, startedAt?, btnEl, title }
   let rafId = null;
 
   function updatePill(show, title, remText) {
@@ -2577,20 +2588,38 @@ const VoicePlayer = (() => {
   function stop() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (active) {
-      try { active.source.onended = null; active.source.stop(); } catch (e) {}
+      if (active.mode === 'html5' && active.audioEl) {
+        try { active.audioEl.pause(); active.audioEl.currentTime = 0; } catch (e) {}
+      } else if (active.source) {
+        try { active.source.onended = null; active.source.stop(); } catch (e) {}
+      }
       if (active.btnEl) active.btnEl.classList.remove('playing');
       active = null;
     }
     updatePill(false);
   }
 
-  function tick() {
-    if (!active) return;
+  function tickWA() {
+    if (!active || active.mode !== 'webaudio') return;
     const c = AudioEngine.getCtx();
-    const elapsed = c.currentTime - active.startedAt;
-    const rem = Math.max(0, active.buffer.duration - elapsed);
+    const rem = Math.max(0, active.buffer.duration - (c.currentTime - active.startedAt));
     updatePill(true, null, '-' + AudioEngine.fmt(rem));
-    rafId = requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tickWA);
+  }
+
+  async function playWebAudio(src, title, btnEl) {
+    const c = AudioEngine.getCtx();
+    const buffer = await AudioEngine.loadBuffer(src);
+    if (c.state === 'suspended') await c.resume();
+    const source = c.createBufferSource();
+    source.buffer = buffer;
+    source.connect(c.destination);
+    const rec = { mode: 'webaudio', src, source, buffer, startedAt: c.currentTime, btnEl, title };
+    active = rec;
+    source.onended = () => { if (active === rec) stop(); };
+    source.start(0);
+    updatePill(true, title || 'Đang phát...', '-' + AudioEngine.fmt(buffer.duration));
+    rafId = requestAnimationFrame(tickWA);
   }
 
   async function play(src, title, btnEl) {
@@ -2605,30 +2634,45 @@ const VoicePlayer = (() => {
     if (btnEl) btnEl.classList.add('playing');
     updatePill(true, title || 'Đang tải âm thanh...', '...');
 
-    try {
-      const buffer = await AudioEngine.loadBuffer(src);
-      const c = AudioEngine.getCtx();
-      const source = c.createBufferSource();
-      source.buffer = buffer;
-      source.connect(c.destination);
-      const rec = { src, source, buffer, startedAt: c.currentTime, btnEl, title };
-      active = rec;
-      source.onended = () => {
-        if (active === rec) stop();
-      };
-      source.start(0);
-      updatePill(true, title || 'Đang phát...', '-' + AudioEngine.fmt(buffer.duration));
-      rafId = requestAnimationFrame(tick);
-    } catch (err) {
-      // Fallback to native HTML5 Audio if fetch/WebAudio failed
+    // If Base64 is embedded (offline single-file HTML), use Web Audio API directly (CSP-safe)
+    if (AudioEngine.hasB64(src)) {
       try {
-        const fbAudio = new Audio(src);
-        await fbAudio.play();
-        if (btnEl) btnEl.classList.remove('playing');
-        updatePill(false);
+        await playWebAudio(src, title, btnEl);
+        return;
+      } catch (e) {
+        stop();
+        showToast('Lỗi phát âm thanh: ' + e.message);
+        return;
+      }
+    }
+
+    // Online HTTPS mode: stream immediately via native HTML5 Audio synchronously inside click!
+    const a = new Audio(src);
+    a.preload = 'auto';
+    const rec = { mode: 'html5', src, audioEl: a, btnEl, title };
+    active = rec;
+    a.addEventListener('timeupdate', () => {
+      if (active !== rec) return;
+      const rem = isFinite(a.duration) ? Math.max(0, a.duration - a.currentTime) : 0;
+      updatePill(true, null, isFinite(a.duration) ? ('-' + AudioEngine.fmt(rem)) : 'Đang phát');
+    });
+    a.addEventListener('ended', () => { if (active === rec) stop(); });
+    a.addEventListener('error', () => {
+      if (active !== rec) return;
+      playWebAudio(src, title, btnEl).catch(() => {
+        stop();
+        showToast('Không tải được file âm thanh: ' + src);
+      });
+    });
+    try {
+      await a.play();
+      updatePill(true, title || 'Đang phát...', '0:00');
+    } catch (err) {
+      // Fallback to Web Audio API if native Audio blocked
+      try {
+        await playWebAudio(src, title, btnEl);
       } catch (e2) {
-        if (btnEl) btnEl.classList.remove('playing');
-        updatePill(false);
+        stop();
         showToast('Không phát được âm thanh (' + src + '). Hãy kiểm tra loa thiết bị!');
       }
     }
@@ -2637,45 +2681,64 @@ const VoicePlayer = (() => {
   return { play, stop };
 })();
 
-/* ---------- Multi-Part Official Cambridge Audio Deck (Web Audio API) ---------- */
+/* ---------- Multi-Part Official Cambridge Audio Deck (Dual Mode: Streaming HTML5 + Web Audio) ---------- */
 window.CamDecks = (() => {
-  const decks = {}; // id -> { src, offset, rate, duration, playing, source, startedAt, buffer }
+  const decks = {}; // id -> { src, offset, rate, duration, playing, audioEl?, source?, startedAt?, buffer? }
   let activeId = null;
   let rafId = null;
 
   function register(id, src) {
-    decks[id] = { id, src, offset: 0, rate: 1.0, duration: 0, playing: false, source: null, startedAt: 0, buffer: null };
+    decks[id] = { id, src, offset: 0, rate: 1.0, duration: 0, playing: false, audioEl: null, source: null, startedAt: 0, buffer: null };
+  }
+
+  function getCurrentTime(d) {
+    if (d.audioEl) return d.audioEl.currentTime || 0;
+    if (d.playing && d.buffer) {
+      return Math.min(d.duration, d.offset + (AudioEngine.getCtx().currentTime - d.startedAt) * d.rate);
+    }
+    return d.offset;
   }
 
   function updateUI(d) {
     const playBtn = document.getElementById(d.id + '-play');
     const status = document.getElementById(d.id + '-status');
     const scrub = document.getElementById(d.id + '-scrub');
-    const cur = d.playing
-      ? Math.min(d.duration, d.offset + (AudioEngine.getCtx().currentTime - d.startedAt) * d.rate)
-      : d.offset;
-    if (playBtn) playBtn.textContent = d.playing ? '⏸ Tạm dừng' : '▶ Phát băng gốc';
-    if (playBtn) playBtn.classList.toggle('playing', d.playing);
-    if (scrub && d.duration > 0) {
-      scrub.max = Math.floor(d.duration);
+    const cur = getCurrentTime(d);
+    const dur = (d.audioEl && isFinite(d.audioEl.duration) && d.audioEl.duration > 0) ? d.audioEl.duration : d.duration;
+    if (dur > 0) d.duration = dur;
+    if (playBtn) {
+      playBtn.textContent = d.playing ? '⏸ Tạm dừng' : '▶ Phát băng gốc';
+      playBtn.classList.toggle('playing', d.playing);
+    }
+    if (scrub && dur > 0) {
+      scrub.max = Math.floor(dur);
       scrub.value = Math.floor(cur);
     }
     if (status) {
-      const durTxt = d.duration > 0 ? AudioEngine.fmt(d.duration) : 'Sẵn sàng';
+      const durTxt = dur > 0 ? AudioEngine.fmt(dur) : '--:--';
       status.textContent = (d.playing ? 'Đang phát • ' : (cur > 0 ? 'Tạm dừng • ' : 'Sẵn sàng • ')) + AudioEngine.fmt(cur) + ' / ' + durTxt;
     }
   }
 
-  function tick() {
-    if (!activeId || !decks[activeId] || !decks[activeId].playing) return;
+  function tickWA() {
+    if (!activeId || !decks[activeId] || !decks[activeId].playing || decks[activeId].audioEl) return;
     updateUI(decks[activeId]);
-    rafId = requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tickWA);
   }
 
   function pause(id, savePos = true) {
     const d = decks[id];
-    if (!d || !d.playing) return;
-    if (savePos) {
+    if (!d) return;
+    if (d.audioEl) {
+      if (!d.audioEl.paused) d.audioEl.pause();
+      d.offset = d.audioEl.currentTime || 0;
+      d.playing = false;
+      if (activeId === id) activeId = null;
+      updateUI(d);
+      return;
+    }
+    if (!d.playing) return;
+    if (savePos && d.buffer) {
       const elapsed = (AudioEngine.getCtx().currentTime - d.startedAt) * d.rate;
       d.offset = Math.min(d.duration, d.offset + elapsed);
     }
@@ -2693,50 +2756,110 @@ window.CamDecks = (() => {
     Object.keys(decks).forEach(k => pause(k, true));
   }
 
+  async function startWebAudio(id, offsetOverride) {
+    const d = decks[id];
+    const status = document.getElementById(id + '-status');
+    const c = AudioEngine.getCtx();
+    if (status && !d.buffer) status.textContent = 'Đang giải mã băng nghe Cambridge...';
+    if (!d.buffer) {
+      d.buffer = await AudioEngine.loadBuffer(d.src);
+      d.duration = d.buffer.duration;
+    }
+    if (c.state === 'suspended') await c.resume();
+    if (offsetOverride !== undefined) d.offset = Math.max(0, Math.min(d.duration - 0.1, offsetOverride));
+    if (d.offset >= d.duration - 0.15) d.offset = 0;
+
+    const srcNode = c.createBufferSource();
+    srcNode.buffer = d.buffer;
+    srcNode.playbackRate.value = d.rate;
+    srcNode.connect(c.destination);
+    d.source = srcNode;
+    d.startedAt = c.currentTime;
+    d.playing = true;
+    activeId = id;
+
+    srcNode.onended = () => {
+      if (d.source === srcNode) {
+        d.playing = false;
+        d.offset = 0;
+        d.source = null;
+        if (activeId === id) {
+          activeId = null;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        }
+        updateUI(d);
+      }
+    };
+
+    srcNode.start(0, d.offset);
+    updateUI(d);
+    rafId = requestAnimationFrame(tickWA);
+  }
+
+  function ensureHtml5(d) {
+    if (d.audioEl) return d.audioEl;
+    const a = new Audio(d.src);
+    a.preload = 'auto';
+    a.playbackRate = d.rate;
+    a.addEventListener('loadedmetadata', () => {
+      if (isFinite(a.duration)) d.duration = a.duration;
+      updateUI(d);
+    });
+    a.addEventListener('timeupdate', () => {
+      d.offset = a.currentTime;
+      updateUI(d);
+    });
+    a.addEventListener('ended', () => {
+      d.playing = false;
+      d.offset = 0;
+      if (activeId === d.id) activeId = null;
+      updateUI(d);
+    });
+    d.audioEl = a;
+    return a;
+  }
+
   async function start(id, offsetOverride) {
     VoicePlayer.stop();
     pauseAll();
     const d = decks[id];
     if (!d) return;
-    const status = document.getElementById(id + '-status');
-    if (status && !d.buffer) status.textContent = 'Đang giải mã băng nghe Cambridge...';
-    try {
-      if (!d.buffer) {
-        d.buffer = await AudioEngine.loadBuffer(d.src);
-        d.duration = d.buffer.duration;
+
+    // Offline Base64 mode -> Web Audio API
+    if (AudioEngine.hasB64(d.src)) {
+      try {
+        await startWebAudio(id, offsetOverride);
+      } catch (e) {
+        showToast('Không thể phát băng gốc: ' + e.message);
       }
-      if (offsetOverride !== undefined) d.offset = Math.max(0, Math.min(d.duration - 0.1, offsetOverride));
-      if (d.offset >= d.duration - 0.15) d.offset = 0;
+      return;
+    }
 
-      const c = AudioEngine.getCtx();
-      const srcNode = c.createBufferSource();
-      srcNode.buffer = d.buffer;
-      srcNode.playbackRate.value = d.rate;
-      srcNode.connect(c.destination);
-      d.source = srcNode;
-      d.startedAt = c.currentTime;
-      d.playing = true;
-      activeId = id;
-
-      srcNode.onended = () => {
-        if (d.source === srcNode) {
-          d.playing = false;
-          d.offset = 0;
-          d.source = null;
-          if (activeId === id) {
-            activeId = null;
-            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-          }
-          updateUI(d);
-        }
-      };
-
-      srcNode.start(0, d.offset);
+    // Online HTTPS mode -> Native streaming HTML5 Audio (starts immediately!)
+    const status = document.getElementById(id + '-status');
+    if (status) status.textContent = 'Đang kết nối băng nghe...';
+    const a = ensureHtml5(d);
+    a.playbackRate = d.rate;
+    if (offsetOverride !== undefined) {
+      d.offset = Math.max(0, offsetOverride);
+      try { a.currentTime = d.offset; } catch (e) {}
+    }
+    d.playing = true;
+    activeId = id;
+    updateUI(d);
+    try {
+      await a.play();
       updateUI(d);
-      rafId = requestAnimationFrame(tick);
-    } catch (e) {
-      if (status) status.textContent = 'Lỗi giải mã băng nghe!';
-      showToast('Không thể phát băng gốc: ' + e.message);
+    } catch (err) {
+      // Fallback to Web Audio API
+      d.audioEl = null;
+      d.playing = false;
+      try {
+        await startWebAudio(id, offsetOverride);
+      } catch (e2) {
+        if (status) status.textContent = 'Lỗi phát băng nghe!';
+        showToast('Không thể phát băng gốc: ' + e2.message);
+      }
     }
   }
 
@@ -2750,13 +2873,18 @@ window.CamDecks = (() => {
   function skip(id, delta) {
     const d = decks[id];
     if (!d) return;
-    const cur = d.playing
-      ? d.offset + (AudioEngine.getCtx().currentTime - d.startedAt) * d.rate
-      : d.offset;
-    const target = Math.max(0, Math.min(d.duration || 9999, cur + delta));
+    const cur = getCurrentTime(d);
+    const maxD = d.duration || 9999;
+    const target = Math.max(0, Math.min(maxD, cur + delta));
     d.offset = target;
-    if (d.playing) start(id, target);
-    else updateUI(d);
+    if (d.audioEl) {
+      try { d.audioEl.currentTime = target; } catch (e) {}
+      updateUI(d);
+    } else if (d.playing) {
+      start(id, target);
+    } else {
+      updateUI(d);
+    }
   }
 
   function seek(id, sec) {
@@ -2764,15 +2892,19 @@ window.CamDecks = (() => {
     if (!d) return;
     const target = Math.max(0, Math.min(d.duration || 9999, Number(sec)));
     d.offset = target;
-    if (d.playing) start(id, target);
-    else updateUI(d);
+    if (d.audioEl) {
+      try { d.audioEl.currentTime = target; } catch (e) {}
+      updateUI(d);
+    } else if (d.playing) {
+      start(id, target);
+    } else {
+      updateUI(d);
+    }
   }
 
   function setRate(id, rate, btn) {
     const d = decks[id];
     if (!d) return;
-    const wasPlaying = d.playing;
-    if (wasPlaying) pause(id, true);
     d.rate = Number(rate);
     if (btn && btn.parentElement) {
       btn.parentElement.querySelectorAll('button').forEach(b => {
@@ -2780,7 +2912,12 @@ window.CamDecks = (() => {
       });
       btn.classList.add('btn-soft');
     }
-    if (wasPlaying) start(id, d.offset);
+    if (d.audioEl) {
+      d.audioEl.playbackRate = d.rate;
+    } else if (d.playing) {
+      pause(id, true);
+      start(id, d.offset);
+    }
   }
 
   return { register, toggle, skip, seek, setRate, pauseAll };
@@ -3330,7 +3467,7 @@ function switchSkill(key) {
       document.getElementById('l-progress').textContent = `${count} / 40`;
     }
 
-    function L_L_switchTab(tabKey) {
+    function L_switchTab(tabKey) {
       document.querySelectorAll('#skill-listening .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
       document.querySelectorAll('.part-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabKey));
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3348,7 +3485,7 @@ function switchSkill(key) {
     function L_jumpToTranscript(q) {
       L_unlockTranscript();
       L_switchTab('tr');
-      L_filterTrPart('all', document.querySelector('[data-trpart="all"]'));
+      L_filterTrPart('all', document.querySelector('#skill-listening [data-trpart="all"]'));
       setTimeout(() => {
         const blocks = Array.from(document.querySelectorAll('.tr-block'));
         const hit = blocks.find(b => (b.dataset.qs || '').split(',').includes(String(q)));
@@ -3373,7 +3510,7 @@ function switchSkill(key) {
     CamDecks.register('aud-p4', 'audio/cam17-test2-part4.mp3');
 
     // ===== TRANSCRIPT CONTROLS =====
-    function L_L_unlockTranscript() {
+    function L_unlockTranscript() {
       document.getElementById('tr-lock-banner').classList.add('hidden');
       document.getElementById('transcript-content').classList.remove('hidden');
     }
@@ -3392,7 +3529,7 @@ function switchSkill(key) {
     }
 
     let currentTrPart = 'all';
-    function L_L_filterTrPart(part, btn) {
+    function L_filterTrPart(part, btn) {
       currentTrPart = part;
       document.querySelectorAll('[data-trpart]').forEach(b => b.classList.remove('btn-primary'));
       if (btn) btn.classList.add('btn-primary');
