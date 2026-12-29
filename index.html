@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phòng Thi IELTS 1-1 Cùng Thầy Minh — Full 4 Kỹ Năng Hằng Ngày</title>
+  <style>
+    :root {
+      --bg: #f6f5f0; --surface: #ffffff; --subtle: #f1efe8; --border: #e3dfd4;
+      --ink: #18181b; --ink2: #474750; --muted: #71717a;
+      --primary: #0f766e; --primary-hover: #0d625b; --primary-soft: rgba(15,118,110,0.10); --primary-ink: #0b5d56; --primary-fg: #ffffff;
+      --success-soft: rgba(5,150,105,0.12); --success-ink: #047857;
+      --shadow: 0 4px 20px rgba(24,24,27,0.06);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [data-theme="dark"] {
+      --bg: #101215; --surface: #171b20; --subtle: #1f242c; --border: #2a303b;
+      --ink: #f4f4f6; --ink2: #d4d4dc; --muted: #9ca3af;
+      --primary: #2dd4bf; --primary-hover: #14b8a6; --primary-soft: rgba(45,212,191,0.14); --primary-ink: #5eead4; --primary-fg: #042f2e;
+      --success-soft: rgba(52,211,153,0.15); --success-ink: #6ee7b7;
+      --shadow: 0 8px 28px rgba(0,0,0,0.38);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.65;
+      -webkit-font-smoothing: antialiased; transition: background-color 200ms var(--ease), color 200ms var(--ease);
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 26px 18px 80px; }
+    .hero {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 11%, var(--surface)), var(--surface));
+      border: 1.5px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+      border-radius: 26px; padding: 26px 28px; box-shadow: var(--shadow);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    h1 { margin: 10px 0 6px; font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
+    .muted { color: var(--muted); font-size: 14px; margin: 0; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--subtle); color: var(--ink);
+      font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; text-decoration: none;
+      transition: transform 160ms cubic-bezier(0.34,1.56,0.64,1), background-color 150ms ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 14px; flex-wrap: wrap; }
+    .search {
+      padding: 9px 14px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--ink); font-family: inherit; font-size: 14px; min-width: 240px;
+    }
+    .search:focus { outline: none; border-color: var(--primary); }
+    .list { display: grid; gap: 16px; }
+    .test-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px 22px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+      transition: transform 180ms cubic-bezier(0.34,1.56,0.64,1), border-color 150ms ease;
+    }
+    .test-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--subtle); border: 1px solid var(--border); color: var(--ink2);
+    }
+    .badge-ok { background: var(--success-soft); color: var(--success-ink); border-color: transparent; }
+    .badge-new { background: var(--primary-soft); color: var(--primary-ink); border-color: transparent; }
+    .topics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px;
+      padding: 12px 14px; border-radius: 14px; background: var(--subtle); font-size: 13px; color: var(--ink2);
+    }
+    @media (max-width: 640px) { .topics { grid-template-columns: 1fr; } }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .score-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; }
+    .footer { text-align: center; margin-top: 36px; font-size: 12.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div style="max-width:680px;">
+        <span class="eyebrow">🎓 Phòng Thi IELTS 1-1 Online • Cập Nhật Mỗi Tối 21:30</span>
+        <h1>Thư Viện Full Test Cambridge IELTS — 4 Kỹ Năng</h1>
+        <p class="muted">Mỗi ngày 1 Full Test đầy đủ Listening (băng gốc + Full Transcript song ngữ), Reading (chia đôi màn hình + soi dẫn chứng), Writing (Task 1 & 2 + bài mẫu Band 8.5) và Speaking (giám khảo Anh Quốc + thu âm trực tiếp). Bấm vào bất kỳ đề nào để làm bài ngay trên điện thoại hoặc máy tính!</p>
+      </div>
+      <button class="btn" id="theme-btn" onclick="toggleTheme()">🌙 Chế độ tối</button>
+    </section>
+
+    <div class="toolbar">
+      <strong id="count-lbl" style="font-size:15px;">Đang tải danh sách đề...</strong>
+      <input class="search" id="search-box" type="text" placeholder="🔍 Tìm đề (vd: Cam 17, Test 2, Tomato...)" oninput="renderList()" />
+    </div>
+
+    <div id="test-list" class="list"></div>
+
+    <div class="footer">
+      Lớp IELTS 1-1 Cùng Thầy Minh • Điểm số tự động lưu trên trình duyệt của bạn
+    </div>
+  </div>
+
+  <script>
+    const THEME_KEY = 'cam17_test2_theme';
+    let ALL_TESTS = [];
+
+    function initTheme() {
+      try { if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+      updateThemeBtn();
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      updateThemeBtn();
+    }
+    function updateThemeBtn() {
+      document.getElementById('theme-btn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️ Chế độ sáng' : '🌙 Chế độ tối';
+    }
+
+    function getSavedSummary(storeKey) {
+      try {
+        const p = JSON.parse(localStorage.getItem(storeKey) || '{}');
+        const chips = [];
+        if (p.listening) chips.push(`🎧 L: ${p.listening.score}/40 (Band ${Number(p.listening.band).toFixed(1)})`);
+        if (p.reading) chips.push(`📖 R: ${p.reading.score}/40 (Band ${Number(p.reading.band).toFixed(1)})`);
+        if (p.writing && (p.writing.t1Words || p.writing.t2Words)) chips.push(`✍️ W: ${p.writing.t1Words||0} / ${p.writing.t2Words||0} từ`);
+        if (p.speaking && p.speaking.done) chips.push(`🎙️ S: ${p.speaking.done}/${p.speaking.total||11} câu`);
+        return chips;
+      } catch (e) { return []; }
+    }
+
+    function renderList() {
+      const q = (document.getElementById('search-box').value || '').trim().toLowerCase();
+      const filtered = ALL_TESTS.filter(t => !q || JSON.stringify(t).toLowerCase().includes(q));
+      document.getElementById('count-lbl').textContent = `Tổng cộng ${filtered.length} bộ Full Test 4 Kỹ Năng`;
+      document.getElementById('test-list').innerHTML = filtered.map((t, idx) => {
+        const chips = getSavedSummary(t.storeKey);
+        return `
+          <article class="test-card">
+            <div class="card-top">
+              <div>
+                <div class="badges">
+                  ${idx === 0 ? '<span class="badge badge-new">✨ Đề mới nhất</span>' : ''}
+                  <span class="badge">📅 ${t.date}</span>
+                  <span class="badge">Cambridge ${t.book} • Test ${t.test}</span>
+                  ${chips.length ? '<span class="badge badge-ok">Đang làm / Đã có điểm</span>' : ''}
+                </div>
+                <h2 style="margin:8px 0 0; font-size:19px;">${t.title}</h2>
+              </div>
+              <a class="btn btn-primary" href="${t.url}">🚀 Mở phòng thi ngay →</a>
+            </div>
+            <div class="topics">
+              <div><strong>🎧 Listening:</strong> ${t.topics.listening}</div>
+              <div><strong>📖 Reading:</strong> ${t.topics.reading}</div>
+              <div><strong>✍️ Writing:</strong> ${t.topics.writing}</div>
+              <div><strong>🎙️ Speaking:</strong> ${t.topics.speaking}</div>
+            </div>
+            <div class="card-foot">
+              <div class="score-chips">
+                ${chips.length ? chips.map(c => `<span class="badge badge-ok">${c}</span>`).join('') : '<span class="muted" style="font-size:12.5px;">Chưa có điểm lưu trên máy này — bấm Mở phòng thi để bắt đầu!</span>'}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('') || '<div class="test-card"><p class="muted">Không tìm thấy đề phù hợp.</p></div>';
+    }
+
+    initTheme();
+    fetch('tests.json?v=' + Date.now())
+      .then(r => r.json())
+      .then(data => { ALL_TESTS = data; renderList(); })
+      .catch(() => { document.getElementById('count-lbl').textContent = 'Không tải được tests.json'; });
+  </script>
+</body>
+</html>

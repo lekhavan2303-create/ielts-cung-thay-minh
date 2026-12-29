@@ -1,0 +1,17 @@
+[
+  {
+    "id": "2026-12-29-cam17-test2",
+    "date": "2026-12-29",
+    "book": 17,
+    "test": 2,
+    "title": "Cambridge IELTS 17 — Test 2 (Full 4 Kỹ Năng)",
+    "url": "tests/2026-12-29-cam17-test2/index.html",
+    "storeKey": "cam17_test2_full4_v1",
+    "topics": {
+      "listening": "Southoe Volunteering • Oniton Hall • Romeo & Juliet • Icelandic & Digital Tech",
+      "reading": "Dead Sea Scrolls • Wild Tomato (CRISPR) • Insight or Evolution?",
+      "writing": "T1: UK Police Budget (2017–2018) • T2: Children & Smartphones",
+      "speaking": "P1: Reading • P2: A Big City to Visit • P3: Urban Tourism & Growth"
+    }
+  }
+]
